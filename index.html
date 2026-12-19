@@ -30,7 +30,10 @@ button.on,button.pri{background:var(--ac);color:#fff;border-color:var(--ac)}
 <div class="send"><input id="txt" placeholder="Nachricht…"><button class="pri" id="go">Senden</button></div></div></div>
 <button id="notif" class="pri" style="width:100%;margin-top:10px">🔔 Benachrichtigungen erlauben</button>
 <p class="mut" id="status"></p>
-<script>
+<script type="module">
+import{initializeApp}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import{getFirestore,doc as fdoc,setDoc,collection as fcol,onSnapshot as fsnap}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+const fs=getFirestore(initializeApp({apiKey:"AIzaSyDvWsOoi43I2Xaa-ON4g0MeSfeZmVhX4j0",authDomain:"gymcrew-76904.firebaseapp.com",projectId:"gymcrew-76904",storageBucket:"gymcrew-76904.firebasestorage.app",messagingSenderId:"131709969035",appId:"1:131709969035:web:6f6a179576746db5532a8e"}));
 (async()=>{
 const D=["Mo","Di","Mi","Do","Fr","Sa","So"],TYPES=["Pause","Beine","Push","Pull","Oberkörper","Ganzkörper","Cardio","Rücken","Arme"],ROT=["Beine","Push","Pull","Ganzkörper","Cardio"],SUG=[0,1,3,4,5];
 const $=s=>document.querySelector(s);
@@ -48,7 +51,7 @@ let S={plan:{},avail:[],chat:[]};
 const sug=(w,d)=>{const i=SUG.indexOf(d);return i<0?"Pause":ROT[(i+wnum(new Date(w+"T12:00:00")))%ROT.length]};
 const typeOf=(w,d)=>S.plan[w+"_"+d]||sug(w,d);
 const mine=()=>S.avail.find(a=>a.uid===uid&&a.week===wk())||{days:[0,0,0,0,0,0,0],freq:3};
-let db=null;try{db=window.claude&&claude.use?await claude.use("db"):null}catch(e){db=null}
+const db={doc:p=>({set:d=>setDoc(fdoc(fs,p),d)}),collection:c=>({onSnapshot:f=>fsnap(fcol(fs,c),q=>f({docs:q.docs.map(d=>({id:d.id,data:()=>d.data()}))}),e=>{$("#status").textContent="Datenbank-Fehler: "+e.message})})};
 $("#status").textContent=db?"":"Offline-Modus: Daten werden nicht mit Freunden geteilt.";
 async function saveAvail(a){a={uid,name:nm(),week:wk(),days:a.days,freq:a.freq};
  const i=S.avail.findIndex(x=>x.uid===uid&&x.week===a.week);if(i>=0)S.avail[i]=a;else S.avail.push(a);draw();
