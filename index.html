@@ -48,7 +48,7 @@ let S={plan:{},avail:[],chat:[]};
 const sug=(w,d)=>{const i=SUG.indexOf(d);return i<0?"Pause":ROT[(i+wnum(new Date(w+"T12:00:00")))%ROT.length]};
 const typeOf=(w,d)=>S.plan[w+"_"+d]||sug(w,d);
 const mine=()=>S.avail.find(a=>a.uid===uid&&a.week===wk())||{days:[0,0,0,0,0,0,0],freq:3};
-const db=await claude.use("db");
+let db=null;try{db=window.claude&&claude.use?await claude.use("db"):null}catch(e){db=null}
 $("#status").textContent=db?"":"Offline-Modus: Daten werden nicht mit Freunden geteilt.";
 async function saveAvail(a){a={uid,name:nm(),week:wk(),days:a.days,freq:a.freq};
  const i=S.avail.findIndex(x=>x.uid===uid&&x.week===a.week);if(i>=0)S.avail[i]=a;else S.avail.push(a);draw();
