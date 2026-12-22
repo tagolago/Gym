@@ -55,7 +55,7 @@ const typeOf=(w,d)=>S.plan[w+"_"+d]||sug(w,d);
 const mine=()=>S.avail.find(a=>a.uid===uid&&a.week===wk())||{days:[0,0,0,0,0,0,0],freq:3};
 const db={doc:p=>({set:d=>setDoc(fdoc(fs,p),d),delete:()=>deleteDoc(fdoc(fs,p))}),collection:c=>({onSnapshot:f=>fsnap(fcol(fs,c),q=>f({docs:q.docs.map(d=>({id:d.id,data:()=>d.data()}))}),e=>{$("#status").textContent="Datenbank-Fehler: "+e.message})})};
 $("#status").textContent=db?"":"Offline-Modus: Daten werden nicht mit Freunden geteilt.";
-async function saveAvail(a){a={uid,name:nm(),week:wk(),days:a.days,freq:a.freq};
+async function saveAvail(a){const m0=mine();a={uid,name:nm(),week:wk(),days:a.days,freq:a.freq,want:a.want||m0.want||[],ex:a.ex||m0.ex||[]};
  const i=S.avail.findIndex(x=>x.uid===uid&&x.week===a.week);if(i>=0)S.avail[i]=a;else S.avail.push(a);draw();
  try{await db?.doc("gym_avail/"+a.week+"_"+uid).set(a)}catch(e){err(e)}}
 function plan(){const w=wk(),m=mine(),n=m.days.filter(Boolean).length;
@@ -66,12 +66,16 @@ function plan(){const w=wk(),m=mine(),n=m.days.filter(Boolean).length;
  document.querySelectorAll("details").forEach(d=>d.ontoggle=()=>d.open?OPEN.add(d.dataset.o):OPEN.delete(d.dataset.o));
  $("#freq").onchange=e=>saveAvail({days:m.days,freq:+e.target.value});
  document.querySelectorAll("[data-d]").forEach(s=>s.onchange=async e=>{const k=w+"_"+s.dataset.d;S.plan[k]=e.target.value;try{await db?.doc("gym_plan/"+k).set({type:e.target.value})}catch(x){err(x)}});}
-function cal(){const w=wk(),m=mine();
+function cal(){const w=wk(),m=mine(),W=Array.from({length:7},(_,k)=>(m.want||[])[k]||""),E=Array.from({length:7},(_,k)=>(m.ex||[])[k]||"");
  let h=`<p class="mut">Tippe die Tage an, an denen du Zeit hast.</p><div class="card"><div class="days">${D.map((d,i)=>`<button data-a="${i}" class="${m.days[i]?"on":""}">${d}</button>`).join("")}</div></div>`;
- D.forEach((d,i)=>{const who=S.avail.filter(a=>a.week===w&&a.days[i]).map(a=>a.name);
-  h+=`<div class="card"><div class="row" style="margin:0"><b>${d} · ${esc(typeOf(w,i))}</b><span class="mut">${who.length} Zeit</span></div><div class="chips">${who.map(n=>`<span class="chip">${esc(n)}</span>`).join("")}</div></div>`});
+ const my=D.map((d,i)=>m.days[i]?`<div class="row" style="margin:8px 0 0"><b>${d}</b><select data-w="${i}">${["",...TYPES.slice(1)].map(x=>`<option value="${x}" ${x==W[i]?"selected":""}>${x||"Was trainierst du?"}</option>`).join("")}</select></div><input data-e="${i}" placeholder="Übungen (optional)" value="${esc(E[i])}" style="width:100%;margin-top:4px">`:"").join("");
+ if(my)h+=`<div class="card"><b>Was möchtest du trainieren?</b>${my}</div>`;
+ D.forEach((d,i)=>{const who=S.avail.filter(a=>a.week===w&&a.days[i]);
+  h+=`<div class="card"><div class="row" style="margin:0"><b>${d} · ${esc(typeOf(w,i))}</b><span class="mut">${who.length} Zeit</span></div>${who.map(a=>{const t=(a.want||[])[i],e=(a.ex||[])[i];return `<div style="margin-top:6px"><span class="chip"><b style="display:inline">${esc(a.name)}</b>${t?" · "+esc(t):""}</span>${e?`<div class="mut" style="margin:2px 0 0 4px">${esc(e)}</div>`:""}</div>`}).join("")}</div>`});
  $("#cal").innerHTML=h;
- document.querySelectorAll("[data-a]").forEach(b=>b.onclick=()=>{const dd=[...m.days];dd[b.dataset.a]=dd[b.dataset.a]?0:1;saveAvail({days:dd,freq:m.freq})});}
+ document.querySelectorAll("[data-a]").forEach(b=>b.onclick=()=>{const dd=[...m.days];dd[b.dataset.a]=dd[b.dataset.a]?0:1;saveAvail({days:dd,freq:m.freq})});
+ document.querySelectorAll("[data-w]").forEach(x=>x.onchange=()=>{W[x.dataset.w]=x.value;saveAvail({days:m.days,freq:m.freq,want:W,ex:E})});
+ document.querySelectorAll("[data-e]").forEach(x=>x.onchange=()=>{E[x.dataset.e]=x.value.trim();saveAvail({days:m.days,freq:m.freq,want:W,ex:E})});}
 function chat(){const el=$("#msgs"),bot=el.scrollTop+el.clientHeight>=el.scrollHeight-40;
  el.innerHTML="";S.chat.sort((a,b)=>a.ts-b.ts).slice(-100).forEach(c=>{const d=document.createElement("div");d.className="m"+(c.uid===uid?" me":"");const b=document.createElement("b");b.textContent=c.name;d.append(b,document.createTextNode(c.text));el.append(d)});
  if(bot)el.scrollTop=el.scrollHeight;}
