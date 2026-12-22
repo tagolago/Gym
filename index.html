@@ -20,7 +20,7 @@ button.on,button.pri{background:var(--ac);color:#fff;border-color:var(--ac)}
 .m{max-width:80%;padding:7px 10px;border-radius:12px;background:var(--bg);align-self:flex-start;word-wrap:break-word}.m.me{background:var(--ac);color:#fff;align-self:flex-end}.m b{display:block;font-size:11px;opacity:.7}
 .send{display:flex;gap:6px;margin-top:8px}.send input{flex:1;min-width:0}
 </style></head><body>
-<div class="row"><h1>🏋️ Gym Crew</h1><input id="name" placeholder="Dein Name" style="width:120px"></div>
+<div class="row"><h1>🏋️ Gym Crew <span class="mut">v2</span></h1><input id="name" placeholder="Dein Name" style="width:120px"></div>
 <div id="banner"></div>
 <div class="tabs"><button data-t="plan" class="on">Plan</button><button data-t="cal">Kalender</button><button data-t="chat">Chat</button></div>
 <div class="row"><button id="prev">‹</button><b id="wk"></b><button id="next">›</button></div>
@@ -35,12 +35,13 @@ import{initializeApp}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-ap
 import{getFirestore,doc as fdoc,setDoc,collection as fcol,onSnapshot as fsnap}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 const fs=getFirestore(initializeApp({apiKey:"AIzaSyDvWsOoi43I2Xaa-ON4g0MeSfeZmVhX4j0",authDomain:"gymcrew-76904.firebaseapp.com",projectId:"gymcrew-76904",storageBucket:"gymcrew-76904.firebasestorage.app",messagingSenderId:"131709969035",appId:"1:131709969035:web:6f6a179576746db5532a8e"}));
 (async()=>{
-const D=["Mo","Di","Mi","Do","Fr","Sa","So"],TYPES=["Pause","Beine","Push","Pull","Oberkörper","Ganzkörper","Cardio","Rücken","Arme"],ROT=["Beine","Push","Pull","Ganzkörper","Cardio"],SUG=[0,1,3,4,5];
+const D=["Mo","Di","Mi","Do","Fr","Sa","So"],TYPES=["Pause","Beine","Brust","Push","Pull","Rücken","Schultern","Arme","Oberkörper","Ganzkörper","Cardio"],OPEN=new Set(),EX={Beine:["Kniebeugen","Beinpresse","Beinstrecker","Beinbeuger liegend","Rumänisches Kreuzheben","Wadenheben"],Brust:["Bankdrücken (Langhantel)","Schrägbankdrücken mit Kurzhanteln","Brustpresse (Maschine)","Butterfly / Fliegende","Kabelzug-Crossover","Dips"],Push:["Bankdrücken","Schulterdrücken","Schrägbankdrücken","Seitheben","Trizepsdrücken am Kabel","Dips"],Pull:["Latzug","Rudern am Kabel","Klimmzüge","Face Pulls","Bizeps-Curls","Hammer-Curls"],Rücken:["Latzug","Rudern sitzend","Kreuzheben","Einarmiges Kurzhantelrudern","Hyperextensions","Reverse Butterfly"],Schultern:["Schulterdrücken","Seitheben","Frontheben","Reverse Butterfly","Face Pulls","Shrugs"],Arme:["Langhantel-Curls","Hammer-Curls","Trizepsdrücken","French Press","Konzentrationscurls","Kickbacks"],Oberkörper:["Bankdrücken","Rudern","Schulterdrücken","Latzug","Bizeps-Curls","Trizepsdrücken"],Ganzkörper:["Kniebeugen","Bankdrücken","Rudern","Schulterdrücken","Rumänisches Kreuzheben","Plank"],Cardio:["Laufband","Crosstrainer","Rudergerät","Radfahren","Lockeres Ausdehnen am Ende"]},ROT=["Beine","Push","Pull","Ganzkörper","Cardio"],SUG=[0,1,3,4,5];
 const $=s=>document.querySelector(s);
 let store={};try{store=window.localStorage}catch(e){}
 const ls=(k,v)=>{try{if(v===undefined)return store.getItem(k);store.setItem(k,v)}catch(e){}};
 let uid=ls("uid");if(!uid){uid="u"+Math.random().toString(36).slice(2,10);ls("uid",uid)}
 $("#name").value=ls("name")||"";$("#name").onchange=e=>{ls("name",e.target.value.trim());draw()};
+const err=e=>{$("#status").textContent="Fehler beim Speichern: "+(e.code||"")+" "+(e.message||e)};
 const nm=()=>($("#name").value.trim()||"Anonym");
 const iso=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
 const monday=d=>{const x=new Date(d);x.setHours(12,0,0,0);x.setDate(x.getDate()-((x.getDay()+6)%7));return x};
@@ -55,14 +56,15 @@ const db={doc:p=>({set:d=>setDoc(fdoc(fs,p),d)}),collection:c=>({onSnapshot:f=>f
 $("#status").textContent=db?"":"Offline-Modus: Daten werden nicht mit Freunden geteilt.";
 async function saveAvail(a){a={uid,name:nm(),week:wk(),days:a.days,freq:a.freq};
  const i=S.avail.findIndex(x=>x.uid===uid&&x.week===a.week);if(i>=0)S.avail[i]=a;else S.avail.push(a);draw();
- try{await db?.doc("gym_avail/"+a.week+"_"+uid).set(a)}catch(e){}}
+ try{await db?.doc("gym_avail/"+a.week+"_"+uid).set(a)}catch(e){err(e)}}
 function plan(){const w=wk(),m=mine(),n=m.days.filter(Boolean).length;
  let h=`<div class="card"><div class="row"><span>Wie oft trainierst du diese Woche?</span><select id="freq">${[1,2,3,4,5,6,7].map(i=>`<option ${i==m.freq?"selected":""}>${i}</option>`).join("")}</select></div><div class="mut">Gruppe: ${S.avail.filter(a=>a.week===w).map(a=>esc(a.name)+" "+a.freq+"×").join(", ")||"noch niemand"}</div></div>`;
  D.forEach((d,i)=>{const dt=new Date(cur);dt.setDate(dt.getDate()+i);const t=typeOf(w,i),isT=iso(dt)===iso(new Date());
-  h+=`<div class="card ${isT?"today":""}"><div class="row" style="margin:0"><b>${d} ${dt.getDate()}.${dt.getMonth()+1}.</b><select data-d="${i}">${TYPES.map(x=>`<option ${x==t?"selected":""}>${x}</option>`).join("")}</select></div></div>`});
+  h+=`<div class="card ${isT?"today":""}"><div class="row" style="margin:0"><b>${d} ${dt.getDate()}.${dt.getMonth()+1}.</b><select data-d="${i}">${TYPES.map(x=>`<option ${x==t?"selected":""}>${x}</option>`).join("")}</select></div>${EX[t]?`<details data-o="${i}" ${OPEN.has(String(i))?"open":""} style="margin-top:6px"><summary class="mut">💡 Übungsvorschläge</summary><ol style="margin:6px 0 0;padding-left:20px">${EX[t].map(x=>`<li>${x}</li>`).join("")}</ol><div class="mut" style="margin-top:4px">${t==="Cardio"?"20–40 Min.":"3–4 Sätze à 8–12 Wdh."}</div></details>`:""}</div>`});
  $("#plan").innerHTML=h;
+ document.querySelectorAll("details").forEach(d=>d.ontoggle=()=>d.open?OPEN.add(d.dataset.o):OPEN.delete(d.dataset.o));
  $("#freq").onchange=e=>saveAvail({days:m.days,freq:+e.target.value});
- document.querySelectorAll("[data-d]").forEach(s=>s.onchange=async e=>{const k=w+"_"+s.dataset.d;S.plan[k]=e.target.value;try{await db?.doc("gym_plan/"+k).set({type:e.target.value})}catch(x){}});}
+ document.querySelectorAll("[data-d]").forEach(s=>s.onchange=async e=>{const k=w+"_"+s.dataset.d;S.plan[k]=e.target.value;try{await db?.doc("gym_plan/"+k).set({type:e.target.value})}catch(x){err(x)}});}
 function cal(){const w=wk(),m=mine();
  let h=`<p class="mut">Tippe die Tage an, an denen du Zeit hast.</p><div class="card"><div class="days">${D.map((d,i)=>`<button data-a="${i}" class="${m.days[i]?"on":""}">${d}</button>`).join("")}</div></div>`;
  D.forEach((d,i)=>{const who=S.avail.filter(a=>a.week===w&&a.days[i]).map(a=>a.name);
@@ -80,7 +82,7 @@ function draw(){$("#wk").textContent="Woche ab "+cur.getDate()+"."+(cur.getMonth
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 document.querySelectorAll(".tabs button").forEach(b=>b.onclick=()=>{document.querySelectorAll(".tabs button").forEach(x=>x.classList.toggle("on",x===b));["plan","cal","chat"].forEach(t=>$("#"+t).hidden=t!==b.dataset.t);if(b.dataset.t==="chat")$("#msgs").scrollTop=1e9});
 $("#prev").onclick=()=>{cur.setDate(cur.getDate()-7);draw()};$("#next").onclick=()=>{cur.setDate(cur.getDate()+7);draw()};
-async function send(text){text=text.trim();if(!text)return;const c={uid,name:nm(),text,ts:Date.now()};S.chat.push(c);chat();$("#msgs").scrollTop=1e9;try{await db?.doc("gym_chat/"+c.ts+"_"+uid).set(c)}catch(e){}}
+async function send(text){text=text.trim();if(!text)return;const c={uid,name:nm(),text,ts:Date.now()};S.chat.push(c);chat();$("#msgs").scrollTop=1e9;try{await db?.doc("gym_chat/"+c.ts+"_"+uid).set(c)}catch(e){err(e)}}
 $("#go").onclick=()=>{send($("#txt").value);$("#txt").value=""};$("#txt").onkeydown=e=>{if(e.key==="Enter")$("#go").click()};
 $("#can").onclick=()=>send("✅ Ich kann heute");$("#cant").onclick=()=>send("❌ Ich kann heute nicht");
 $("#notif").onclick=async()=>{if(!("Notification"in window)){alert("Dein Browser unterstützt keine Benachrichtigungen.");return}const r=await Notification.requestPermission();$("#notif").hidden=r==="granted";banner()};
